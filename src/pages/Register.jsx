@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { registerUser } from "../api/authApi";
 import { useNavigate, Link } from "react-router-dom";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import "./Login.css"; // reuse the exact same CSS
 
 export default function Register() {
@@ -395,6 +396,15 @@ export default function Register() {
                 <button type="submit" className="login-button">
                     Create Account
                 </button>
+
+                {/* ── Google Sign-Up ── */}
+                <GoogleSignInButton
+                    onSuccess={(user) => {
+                        if (user.role === "admin") navigate("/admin");
+                        else navigate("/");
+                    }}
+                    onError={(msg) => showToast(msg)}
+                />
 
                 <div className="login-register-wrap">
                     Already have an account?{" "}

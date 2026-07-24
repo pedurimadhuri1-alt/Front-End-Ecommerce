@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { loginUser } from "../api/authApi";
 import { useNavigate, Link } from "react-router-dom";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import "./Login.css";
 
 export default function Login() {
@@ -192,6 +193,15 @@ export default function Login() {
                 <button type="submit" className="login-button" disabled={loading}>
                     {loading ? "Signing in…" : "Login"}
                 </button>
+
+                {/* ── Google Sign-In ── */}
+                <GoogleSignInButton
+                    onSuccess={(user) => {
+                        if (user.role === "admin") navigate("/admin");
+                        else navigate("/");
+                    }}
+                    onError={(msg) => showToast(msg)}
+                />
 
                 <div className="login-register-wrap">
                     New to Home Store?{" "}

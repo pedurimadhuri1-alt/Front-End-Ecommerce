@@ -32,7 +32,12 @@ body {
     width: 100%;
     min-height: 100vh;
     text-align: left;
+    display: flex;
+    flex-direction: column;
 }
+
+/* push footer to bottom on short pages */
+#root > .ft-root { margin-top: auto; }
 
 /* ---------- Typography ---------- */
 h1, h2, h3, h4, h5, h6 {

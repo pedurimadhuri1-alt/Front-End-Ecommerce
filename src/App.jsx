@@ -14,6 +14,7 @@ try {
 }
 
 import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
 import AdminRoute from "./components/AdminRoute";
 import Compare from "./pages/Compare";
 import Home from "./pages/Home";
@@ -232,6 +233,8 @@ export default function App() {
 />
 
             </Routes>
+
+            <Footer />
 
         </BrowserRouter>
 

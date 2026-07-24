@@ -32,7 +32,9 @@ export default function Home() {
     const fetchProducts = useCallback(async () => {
         try {
             setLoading(true);
-            const params = { page, limit: 8, sort };
+            // Send a high limit so ALL products are returned on page 1.
+            // The backend has no cap — it honours whatever limit is sent.
+            const params = { page, limit: 100, sort };
             if (keyword)  params.keyword  = keyword;
             if (category) params.category = category;
             if (brand)    params.brand    = brand;
@@ -42,7 +44,6 @@ export default function Home() {
             const res = await API.get("/products", { params });
             setProducts(res.data.products || []);
             setTotalPages(res.data.totalPages || 1);
-            // backend returns "total", not "totalProducts"
             setTotalProducts(res.data.total || res.data.products?.length || 0);
         } catch (err) {
             console.error("Failed to fetch products:", err);
@@ -178,10 +179,14 @@ export default function Home() {
 
                 {/* ── Section header ── */}
                 <div className="home-section-header">
-                    <h1 className="home-section-title">Results</h1>
+                    <h1 className="home-section-title">
+                        {keyword || category || brand || minPrice || maxPrice
+                            ? "Results"
+                            : "All Products"}
+                    </h1>
                     {!loading && (
                         <p className="home-result-count">
-                            {totalProducts} result{totalProducts !== 1 ? "s" : ""}
+                            {totalProducts} product{totalProducts !== 1 ? "s" : ""}
                         </p>
                     )}
                 </div>

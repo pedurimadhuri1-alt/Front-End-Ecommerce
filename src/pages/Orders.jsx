@@ -1,370 +1,237 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-    getOrders,
-    cancelOrder
-} from "../api/orderApi";
-import { downloadInvoice } from "../api/invoiceApi";
+import { getOrders, cancelOrder } from "../api/orderApi";
+import { downloadInvoice } from "../api/orderApi";
+import "./Orders.css";
+
+const PLACEHOLDER = "https://via.placeholder.com/80x80?text=N/A";
+
+const STATUS_CONFIG = {
+    pending:            { label: "Pending",            color: "#e47911", bg: "#fff4e0" },
+    confirmed:          { label: "Confirmed",          color: "#0066c0", bg: "#e8f0fe" },
+    packed:             { label: "Packed",             color: "#6d28d9", bg: "#f3e8ff" },
+    "pickup scheduled": { label: "Pickup Scheduled",   color: "#4338ca", bg: "#eef2ff" },
+    "picked up":        { label: "Picked Up",          color: "#0891b2", bg: "#e0f7fa" },
+    "in transit":       { label: "In Transit",         color: "#d97706", bg: "#fef3c7" },
+    "destination hub":  { label: "Destination Hub",    color: "#db2777", bg: "#fce7f3" },
+    "out for delivery": { label: "Out for Delivery",   color: "#0d9488", bg: "#ccfbf1" },
+    delivered:          { label: "Delivered",          color: "#007600", bg: "#f0fdf4" },
+    cancelled:          { label: "Cancelled",          color: "#cc0c39", bg: "#fff1f2" },
+};
+
+const CANCELLABLE = ["pending", "confirmed", "packed"];
+
+function StatusBadge({ status }) {
+    const cfg = STATUS_CONFIG[status] || { label: status, color: "#555", bg: "#f0f0f0" };
+    return (
+        <span
+            className="ord-status-badge"
+            style={{ color: cfg.color, background: cfg.bg, border: `1px solid ${cfg.color}30` }}
+        >
+            {cfg.label}
+        </span>
+    );
+}
 
 export default function Orders() {
     const navigate = useNavigate();
-    const [orders, setOrders] = useState([]);
+    const [orders,   setOrders]   = useState([]);
+    const [loading,  setLoading]  = useState(true);
+    const [toast,    setToast]    = useState({ msg: "", type: "" });
+    const [expanded, setExpanded] = useState({});
 
-    useEffect(() => {
-        loadOrders();
+    const showToast = (msg, type = "success") => {
+        setToast({ msg, type });
+        setTimeout(() => setToast({ msg: "", type: "" }), 3200);
+    };
+
+    const loadOrders = useCallback(async () => {
+        try {
+            setLoading(true);
+            const res = await getOrders();
+            setOrders(res.data.orders || []);
+        } catch (err) {
+            console.error(err);
+            showToast("Failed to load orders", "error");
+        } finally {
+            setLoading(false);
+        }
     }, []);
 
-    const loadOrders = async () => {
+    useEffect(() => { loadOrders(); }, [loadOrders]);
 
+    const toggleExpand = (id) =>
+        setExpanded((p) => ({ ...p, [id]: !p[id] }));
+
+    const handleCancel = async (id) => {
+        if (!window.confirm("Cancel this order?")) return;
         try {
-
-            const res = await getOrders();
-
-            setOrders(res.data.orders || []);
-
-        } catch (err) {
-
-            console.log(err);
-
-        }
-
-    };
-
-    const cancel = async (id) => {
-
-        try {
-
             await cancelOrder(id);
-
-            alert("Order Cancelled Successfully");
-
+            showToast("Order cancelled successfully");
             loadOrders();
-
         } catch (err) {
-
-            console.log(err);
-
-            alert("Cancel Failed");
-
+            console.error(err);
+            showToast(err.response?.data?.message || "Failed to cancel order", "error");
         }
-
     };
 
-    const invoice = async (id) => {
-
+    const handleInvoice = async (id) => {
         try {
-
             const res = await downloadInvoice(id);
-
-            const url = window.URL.createObjectURL(
-                new Blob([res.data])
-            );
-
+            const url  = window.URL.createObjectURL(new Blob([res.data]));
             const link = document.createElement("a");
-
-            link.href = url;
-
+            link.href     = url;
             link.download = `Invoice-${id}.pdf`;
-
             document.body.appendChild(link);
-
             link.click();
-
             link.remove();
-
+            window.URL.revokeObjectURL(url);
         } catch (err) {
-
-            console.log(err);
-
-            alert("Invoice Download Failed");
-
+            console.error(err);
+            showToast("Invoice download failed", "error");
         }
-
     };
 
     return (
+        <div className="ord-page">
+            {toast.msg && (
+                <div className={`ord-toast ord-toast--${toast.type}`} role="alert">{toast.msg}</div>
+            )}
 
-        <div className="max-w-7xl mx-auto p-8">
-
-            <h1 className="text-4xl font-bold mb-10">
-                📦 My Orders
-            </h1>
-
-            {
-
-                orders.length === 0 ?
-
-                (
-
-                    <div className="text-center py-20">
-
-                        <h2 className="text-2xl font-bold">
-                            No Orders Found
-                        </h2>
-
-                        <p className="text-gray-500 mt-2">
-                            Start shopping to see your orders here.
+            <div className="ord-inner">
+                <div className="ord-page-header">
+                    <h1 className="ord-page-title">Your Orders</h1>
+                    {!loading && (
+                        <p className="ord-page-sub">
+                            {orders.length} order{orders.length !== 1 ? "s" : ""}
                         </p>
+                    )}
+                </div>
 
+                {loading ? (
+                    <div className="ord-loading"><div className="ord-spinner" /><p>Loading orders…</p></div>
+                ) : orders.length === 0 ? (
+                    <div className="ord-empty">
+                        <p className="ord-empty-icon">📦</p>
+                        <h2 className="ord-empty-title">No orders yet</h2>
+                        <p className="ord-empty-sub">Looks like you haven't placed any orders.</p>
+                        <Link to="/" className="ord-shop-btn">Start Shopping</Link>
                     </div>
-
-                )
-
-                :
-
-                orders.map(order => (
-
-                    <div
-                        key={order._id}
-                        className="bg-white rounded-xl shadow-lg hover:shadow-2xl transition p-8 mb-8"
-                    >
-
-                        <div className="flex justify-between items-start border-b pb-5">
-
-                            <div>
-
-                                <h2 className="text-xl font-bold">
-                                    Order #{order._id.slice(-8)}
-                                </h2>
-
-                                <p className="text-gray-500 mt-1">
-
-                                    Ordered on{" "}
-
-                                    {new Date(
-                                        order.createdAt
-                                    ).toLocaleDateString()}
-
-                                </p>
-
-                            </div>
-
-                            <span
-                                className={`px-4 py-2 rounded-full text-white font-semibold capitalize
-
-                                ${
-
-                                    order.status === "pending"
-
-                                        ? "bg-yellow-500"
-
-                                        : order.status === "confirmed"
-
-                                        ? "bg-blue-600"
-
-                                        : order.status === "packed"
-
-                                        ? "bg-purple-600"
-
-                                        : order.status === "pickup scheduled"
-
-                                        ? "bg-indigo-600"
-
-                                        : order.status === "picked up"
-
-                                        ? "bg-cyan-600"
-
-                                        : order.status === "in transit"
-
-                                        ? "bg-orange-500"
-
-                                        : order.status === "destination hub"
-
-                                        ? "bg-pink-600"
-
-                                        : order.status === "out for delivery"
-
-                                        ? "bg-teal-600"
-
-                                        : order.status === "delivered"
-
-                                        ? "bg-green-600"
-
-                                        : "bg-red-600"
-
-                                }`}
-                            >
-
-                                {order.status}
-
-                            </span>
-
-                        </div>
-
-                        <div className="mt-6">
-
-                            {
-
-                                order.items.map(item => (
-
-                                    <div
-                                        key={item._id}
-                                        className="flex justify-between items-center border-b py-5"
-                                    >
-
-                                        <div className="flex items-center gap-5">
-
-                                            <img
-                                                src={item.product?.image?.url}
-                                                alt={item.product?.title}
-                                                className="w-24 h-24 object-contain border rounded-lg p-2"
-                                            />
-
-                                            <div>
-
-                                                <h3 className="text-lg font-bold">
-
-                                                    {item.product?.title ||
-                                                        "Product Deleted"}
-
-                                                </h3>
-
-                                                <p className="text-gray-500">
-
-                                                    ₹ {item.price} each
-
-                                                </p>
-
-                                                <p className="mt-2">
-
-                                                    Quantity : {item.quantity}
-
-                                                </p>
-
+                ) : (
+                    <div className="ord-list">
+                        {orders.map((order) => {
+                            const isOpen = expanded[order._id];
+                            const canCancel = CANCELLABLE.includes(order.status);
+                            const date = new Date(order.createdAt).toLocaleDateString("en-IN", {
+                                day: "numeric", month: "short", year: "numeric",
+                            });
+                            return (
+                                <div key={order._id} className="ord-card">
+                                    {/* ── Card header ── */}
+                                    <div className="ord-card-header">
+                                        <div className="ord-header-meta">
+                                            <div className="ord-meta-group">
+                                                <span className="ord-meta-label">ORDER PLACED</span>
+                                                <span className="ord-meta-val">{date}</span>
                                             </div>
-
+                                            <div className="ord-meta-group">
+                                                <span className="ord-meta-label">TOTAL</span>
+                                                <span className="ord-meta-val">
+                                                    ₹{Number(order.finalAmount).toLocaleString("en-IN")}
+                                                </span>
+                                            </div>
+                                            <div className="ord-meta-group">
+                                                <span className="ord-meta-label">PAYMENT</span>
+                                                <span className="ord-meta-val">
+                                                    {order.paymentId || "Cash on Delivery"}
+                                                </span>
+                                            </div>
                                         </div>
-
-                                        <div className="text-right">
-
-                                            <p className="text-xl font-bold">
-
-                                                ₹ {item.price * item.quantity}
-
-                                            </p>
-
+                                        <div className="ord-header-right">
+                                            <span className="ord-id">
+                                                Order # <strong>{order._id.slice(-10).toUpperCase()}</strong>
+                                            </span>
+                                            <StatusBadge status={order.status} />
                                         </div>
-
                                     </div>
 
-                                ))
+                                    {/* ── Items ── */}
+                                    <div className="ord-items">
+                                        {order.items.map((item, idx) => {
+                                            const product  = item.product;
+                                            const imgUrl   = product?.image?.url || PLACEHOLDER;
+                                            const visible  = isOpen || idx === 0;
+                                            if (!visible) return null;
+                                            return (
+                                                <div key={item._id} className="ord-item">
+                                                    <div className="ord-item-img-wrap">
+                                                        <img
+                                                            src={imgUrl}
+                                                            alt={product?.title || "Product"}
+                                                            className="ord-item-img"
+                                                            loading="lazy"
+                                                            onError={(e) => { e.currentTarget.src = PLACEHOLDER; }}
+                                                        />
+                                                    </div>
+                                                    <div className="ord-item-info">
+                                                        <p className="ord-item-title">
+                                                            {product?.title || "Product no longer available"}
+                                                        </p>
+                                                        <p className="ord-item-price">
+                                                            ₹{Number(item.price).toLocaleString("en-IN")} each
+                                                        </p>
+                                                        <p className="ord-item-qty">Qty: {item.quantity}</p>
+                                                    </div>
+                                                    <div className="ord-item-subtotal">
+                                                        ₹{Number(item.price * item.quantity).toLocaleString("en-IN")}
+                                                    </div>
+                                                    {order.status === "delivered" && product && (
+                                                        <button
+                                                            onClick={() => navigate("/return", { state: { order, product } })}
+                                                            className="ord-return-btn"
+                                                        >
+                                                            Return
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
 
-                            }                        </div>
+                                        {order.items.length > 1 && (
+                                            <button className="ord-toggle-btn" onClick={() => toggleExpand(order._id)}>
+                                                {isOpen
+                                                    ? "▲ Show less"
+                                                    : `▼ Show ${order.items.length - 1} more item${order.items.length - 1 > 1 ? "s" : ""}`}
+                                            </button>
+                                        )}
+                                    </div>
 
-                        <div className="flex flex-col md:flex-row md:items-center md:justify-between mt-8 gap-5">
-
-                            <div>
-
-                                <h2 className="text-2xl font-bold">
-
-                                    Total : ₹ {order.finalAmount}
-
-                                </h2>
-
-                                <p className="text-gray-500 mt-2">
-
-                                    Payment ID :
-
-                                    {" "}
-
-                                    {
-
-                                        order.paymentId ||
-
-                                        "Cash On Delivery"
-
-                                    }
-
-                                </p>
-
-                            </div>
-
-                            <div className="flex flex-wrap gap-3">
-                                
-                                
-
-                                <Link
-                                    to={`/track/${order._id}`}
-                                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg"
-                                >
-
-                                    🚚 Track Order
-
-                                </Link>
-                                
-
-                                <button
-                                    onClick={() => invoice(order._id)}
-                                    className="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg"
-                                >
-
-                                    📄 Invoice
-
-                                </button>
-                               {
-                                  order.status === "delivered" &&
-                                  order.items.map((item) => (
-                                <button
-                                        key={item.product?._id}
-                                        onClick={() =>
-                                         navigate("/return", {
-                                               state: {
-                                               order,
-                                               product: item.product
-                                           }
-                                     })
-                               }
-                                   className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 rounded-lg"
-                                  >
-                                         ↩ Return {item.product?.title}
-                                         </button>
-                                      ))
-                                   }
-
-                                {
-
-                                    order.status !== "cancelled" &&
-
-                                    order.status !== "delivered" &&
-
-                                    order.status !== "out for delivery" &&
-
-                                    order.status !== "destination hub" &&
-
-                                    order.status !== "in transit" &&
-
-                                    order.status !== "picked up" &&
-
-                                    order.status !== "pickup scheduled" &&
-
-                                    (
-
+                                    {/* ── Footer actions ── */}
+                                    <div className="ord-card-footer">
+                                        <Link to={`/track/${order._id}`} className="ord-btn ord-btn--track">
+                                            🚚 Track Order
+                                        </Link>
                                         <button
-                                            onClick={() => cancel(order._id)}
-                                            className="bg-red-600 hover:bg-red-700 text-white px-5 py-3 rounded-lg"
+                                            onClick={() => handleInvoice(order._id)}
+                                            className="ord-btn ord-btn--invoice"
                                         >
-
-                                            ❌ Cancel Order
-
+                                            📄 Invoice
                                         </button>
-
-                                    )
-
-                                }
-
-                            </div>
-
-                        </div>
-
+                                        {canCancel && (
+                                            <button
+                                                onClick={() => handleCancel(order._id)}
+                                                className="ord-btn ord-btn--cancel"
+                                            >
+                                                Cancel Order
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
-
-                ))
-
-            }
-
+                )}
+            </div>
         </div>
-
     );
-
 }

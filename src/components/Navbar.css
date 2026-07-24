@@ -1,0 +1,370 @@
+/* ==============================================
+   Navbar.css  –  Amazon-accurate top navigation
+   ============================================== */
+
+/* ── Root shell ──────────────────────────────── */
+.nb-root {
+    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    font-family: "Amazon Ember", Arial, sans-serif;
+}
+
+/* ── TOP BAR ─────────────────────────────────── */
+.nb-top {
+    background: #131921;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    min-height: 60px;
+}
+
+/* ── Logo ────────────────────────────────────── */
+.nb-logo {
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+    text-decoration: none;
+    border: 2px solid transparent;
+    border-radius: 2px;
+    padding: 4px 6px;
+    flex-shrink: 0;
+    transition: border-color 0.15s;
+}
+.nb-logo:hover { border-color: #fff; }
+
+.nb-logo-text  { font-size: 1.45rem; font-weight: 900; color: #fff;    line-height: 1; }
+.nb-logo-text2 { font-size: 1.45rem; font-weight: 900; color: #f90;    line-height: 1; }
+.nb-logo-dot   { font-size: 0.85rem; font-weight: 700; color: #f90;    align-self: flex-end; margin-bottom: 3px; }
+
+/* ── Deliver to ───────────────────────────────── */
+.nb-deliver {
+    display: flex;
+    flex-direction: column;
+    color: #fff;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+    padding: 2px 0;
+    border: 2px solid transparent;
+    border-radius: 2px;
+    padding: 3px 5px;
+    cursor: default;
+    transition: border-color 0.15s;
+}
+.nb-deliver:hover { border-color: #fff; }
+.nb-deliver-top   { color: #ccc; font-size: 0.72rem; }
+.nb-deliver-bot   { font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 2px; }
+.nb-pin           { font-size: 0.78rem; }
+
+/* ── Search bar ───────────────────────────────── */
+.nb-search {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    height: 40px;
+    border-radius: 4px;
+    overflow: hidden;
+    min-width: 0;
+    box-shadow: 0 0 0 3px transparent;
+    transition: box-shadow 0.15s;
+}
+.nb-search:focus-within { box-shadow: 0 0 0 3px #f90; }
+
+.nb-search-cat {
+    background: #f3f3f3;
+    border: none;
+    outline: none;
+    font-size: 0.75rem;
+    color: #333;
+    padding: 0 8px;
+    cursor: pointer;
+    border-right: 1px solid #cdcdcd;
+    border-radius: 4px 0 0 4px;
+    max-width: 130px;
+    flex-shrink: 0;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    padding-right: 20px;
+}
+.nb-search-cat:hover { background-color: #e8e8e8; }
+
+.nb-search-divider {
+    width: 1px;
+    background: #cdcdcd;
+    flex-shrink: 0;
+    display: none; /* hidden; real divider is border-right on select */
+}
+
+.nb-search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 0.92rem;
+    color: #0f1111;
+    padding: 0 12px;
+    background: #fff;
+    min-width: 0;
+}
+.nb-search-input::placeholder { color: #999; }
+/* hide browser default × clear button */
+.nb-search-input::-webkit-search-cancel-button { display: none; }
+
+.nb-search-btn {
+    background: #febd69;
+    border: none;
+    outline: none;
+    padding: 0 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 0 4px 4px 0;
+    color: #333;
+    transition: background 0.15s;
+}
+.nb-search-btn:hover { background: #f3a847; }
+.nb-search-btn svg   { width: 20px; height: 20px; stroke: #333; }
+
+/* ── Right nav items (shared) ─────────────────── */
+.nb-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.nb-item {
+    display: flex;
+    flex-direction: column;
+    color: #fff;
+    text-decoration: none;
+    padding: 4px 8px;
+    border-radius: 2px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    background: none;
+    font-family: inherit;
+    transition: border-color 0.15s;
+    white-space: nowrap;
+    min-width: 60px;
+}
+.nb-item:hover         { border-color: #fff; }
+.nb-item--btn          { text-align: left; }
+
+.nb-item-top {
+    font-size: 0.72rem;
+    color: #ccc;
+    line-height: 1.3;
+}
+.nb-item-bot {
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+.nb-item-bot--arrow { font-size: 0.82rem; }
+
+/* ── Wishlist icon ─────────────────────────────── */
+.nb-wish-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+.nb-wish-icon { font-size: 1rem; }
+.nb-wish-count {
+    position: absolute;
+    top: -8px;
+    right: -10px;
+    background: #f90;
+    color: #111;
+    font-size: 0.65rem;
+    font-weight: 900;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+    line-height: 1;
+}
+
+/* ── Cart icon ─────────────────────────────────── */
+.nb-cart         { flex-direction: row; align-items: flex-end; gap: 4px; min-width: unset; }
+.nb-cart-icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+}
+.nb-cart-svg     { width: 32px; height: 32px; fill: #fff; }
+.nb-cart-count   {
+    position: absolute;
+    top: -2px;
+    left: 14px;
+    background: #f90;
+    color: #111;
+    font-size: 0.72rem;
+    font-weight: 900;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+    line-height: 1;
+}
+.nb-cart-label   { font-size: 0.85rem; font-weight: 700; color: #fff; padding-bottom: 3px; }
+
+/* ── Account dropdown ─────────────────────────── */
+.nb-account-wrap         { position: relative; }
+.nb-account-drop {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 320px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+    z-index: 2000;
+    padding: 12px 0 0;
+}
+/* Show on hover */
+.nb-account-wrap:hover .nb-account-drop,
+.nb-account-wrap:focus-within .nb-account-drop { display: block; }
+
+/* triangle pointer */
+.nb-account-drop::before {
+    content: "";
+    position: absolute;
+    top: -8px;
+    right: 24px;
+    border: 8px solid transparent;
+    border-bottom-color: #fff;
+    border-top: none;
+    filter: drop-shadow(0 -1px 1px rgba(0,0,0,0.12));
+}
+
+.nb-drop-signin       { text-align: center; padding: 0 16px 12px; border-bottom: 1px solid #e7e7e7; }
+.nb-drop-signin-btn   {
+    display: inline-block;
+    background: linear-gradient(180deg, #f7dfa5, #f0c14b);
+    border: 1px solid #a88734;
+    border-radius: 3px;
+    padding: 7px 40px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #111;
+    text-decoration: none;
+    transition: background 0.12s;
+}
+.nb-drop-signin-btn:hover { background: linear-gradient(180deg, #f5d78e, #eeb933); }
+.nb-drop-new            { font-size: 0.78rem; margin-top: 6px; color: #444; }
+.nb-drop-new-link       { color: #007185; }
+.nb-drop-new-link:hover { color: #c7511f; text-decoration: underline; }
+
+.nb-drop-cols    { display: flex; padding: 12px 16px; gap: 24px; }
+.nb-drop-col     { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.nb-drop-heading { font-size: 0.82rem; font-weight: 700; color: #c7511f; margin-bottom: 4px; }
+.nb-drop-link    { font-size: 0.85rem; color: #0f1111; text-decoration: none; }
+.nb-drop-link:hover { color: #c7511f; text-decoration: underline; }
+
+.nb-drop-footer      { border-top: 1px solid #e7e7e7; padding: 10px 16px; }
+.nb-drop-signout {
+    background: none;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    padding: 6px 16px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0f1111;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.12s;
+}
+.nb-drop-signout:hover { background: #f7f7f7; border-color: #c7511f; color: #c7511f; }
+
+/* ── BOTTOM NAV BAR ──────────────────────────────── */
+.nb-bot {
+    background: #232f3e;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-height: 38px;
+}
+.nb-bot::-webkit-scrollbar { display: none; }
+
+.nb-bot-item {
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 400;
+    white-space: nowrap;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    cursor: pointer;
+    background: none;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: border-color 0.12s;
+    line-height: 1.3;
+}
+.nb-bot-item:hover     { border-color: #fff; }
+
+.nb-bot-all {
+    font-weight: 700;
+    font-size: 0.85rem;
+    gap: 6px;
+}
+
+.nb-hamburger           { display: flex; flex-direction: column; gap: 3px; }
+.nb-hamburger i         { display: block; width: 16px; height: 2px; background: #fff; border-radius: 1px; }
+
+.nb-bot-badge {
+    background: #f90;
+    color: #111;
+    font-size: 0.65rem;
+    font-weight: 900;
+    border-radius: 8px;
+    padding: 1px 5px;
+    line-height: 1.4;
+}
+.nb-bot-admin { color: #febd69; font-weight: 600; }
+
+/* ── Responsive ───────────────────────────────── */
+@media (max-width: 900px) {
+    .nb-deliver    { display: none; }
+    .nb-item-top   { display: none; }
+    .nb-search-cat { max-width: 80px; font-size: 0.7rem; }
+}
+
+@media (max-width: 640px) {
+    .nb-top        { padding: 6px 8px; gap: 6px; }
+    .nb-logo-text, .nb-logo-text2 { font-size: 1.15rem; }
+    .nb-search-cat { display: none; }
+    .nb-search-input { font-size: 0.85rem; }
+    .nb-item       { padding: 3px 5px; min-width: unset; }
+    .nb-cart-svg   { width: 26px; height: 26px; }
+    .nb-account-drop { min-width: 260px; right: -40px; }
+}
+
+@media (max-width: 480px) {
+    .nb-deliver   { display: none; }
+    .nb-item-top  { display: none; }
+    .nb-cart-label { display: none; }
+}

@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { getCart } from "../api/cartApi";
 import { getWishlist } from "../api/wishlistApi";
 import { useCompare } from "../context/CompareContext";
+import { useAuth } from "../context/AuthContext";
 import "./Navbar.css";
 
 const CATEGORIES = [
@@ -21,8 +22,9 @@ export default function Navbar() {
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     const { compareProducts } = useCompare();
-    const user    = JSON.parse(localStorage.getItem("user") || "null");
-    const isAdmin = user?.role === "admin";
+    // ✅ Read from AuthContext — reactively updates on login/logout
+    const { user, logout } = useAuth();
+    const isAdmin  = user?.role === "admin";
     const cmpCount = (compareProducts || []).length;
 
     // close drawer on route change
@@ -62,8 +64,7 @@ export default function Navbar() {
     };
 
     const handleSignOut = () => {
-        localStorage.removeItem("user");
-        localStorage.removeItem("token");
+        logout(); // ✅ clears AuthContext + localStorage in one call
         setDrawerOpen(false);
         navigate("/login");
     };

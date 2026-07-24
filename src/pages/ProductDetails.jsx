@@ -15,12 +15,13 @@ import "./ProductDetails.css";
 const isValidObjectId = (id) => /^[a-f\d]{24}$/i.test(id);
 
 const PLACEHOLDER = "https://via.placeholder.com/500x500?text=No+Image";
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "https://back-end-ecommerce-1.onrender.com";
 
 function getImageUrl(image) {
     if (!image?.url) return PLACEHOLDER;
     return image.url.startsWith("http")
         ? image.url
-        : `http://localhost:3000${image.url}`;
+        : `${API_BASE}${image.url}`;
 }
 
 function StockStatus({ stock }) {

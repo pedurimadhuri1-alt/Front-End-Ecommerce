@@ -5,12 +5,13 @@ import { addToCart } from "../api/cartApi";
 import "./ProductCard.css";
 
 const PLACEHOLDER = "https://via.placeholder.com/300x300?text=No+Image";
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "https://back-end-ecommerce-1.onrender.com";
 
 function getImageUrl(image) {
     if (!image?.url) return PLACEHOLDER;
     return image.url.startsWith("http")
         ? image.url
-        : `http://localhost:3000${image.url}`;
+        : `${API_BASE}${image.url}`;
 }
 
 function StarRating({ rating, reviewCount }) {

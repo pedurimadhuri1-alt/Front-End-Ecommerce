@@ -2,7 +2,7 @@ import axios from "axios";
 
 const API = axios.create({
 
-    baseURL: "https://back-end-ecommerce-i3o8.onrender.com"
+    baseURL: "https://back-end-ecommerce-1.onrender.com"
 
 });
 

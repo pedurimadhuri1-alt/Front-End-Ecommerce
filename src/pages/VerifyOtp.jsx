@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { verifyOtp, resendOtp } from "../api/authApi";
+import SceneBackground from "../components/SceneBackground";
 import "./Login.css";
 import "./VerifyOtp.css";
 

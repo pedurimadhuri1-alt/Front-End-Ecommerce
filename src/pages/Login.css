@@ -160,9 +160,90 @@
     text-decoration: underline;
 }
 
+/* ── Password show/hide toggle ── */
+.login-field--pwd .login-input {
+    padding-right: 44px;
+}
+
+.login-pwd-eye {
+    position: absolute;
+    right: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: rgba(230, 236, 240, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s;
+}
+.login-pwd-eye:hover { color: #fff; }
+.login-pwd-eye svg   { width: 17px; height: 17px; }
+
+/* ── Login button loading state ── */
+.login-button:disabled {
+    opacity: 0.75;
+    cursor: wait;
+    transform: none;
+}
+
+.login-btn-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.login-btn-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(42, 42, 42, 0.25);
+    border-top-color: #2a2a2a;
+    border-radius: 50%;
+    animation: lspin 0.65s linear infinite;
+    flex-shrink: 0;
+}
+@keyframes lspin { to { transform: rotate(360deg); } }
+
+/* ── Toast ── */
+.login-toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(30, 42, 54, 0.92);
+    color: #fff;
+    padding: 12px 26px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    z-index: 9999;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    white-space: nowrap;
+    animation: lt-fadeup 0.25s ease;
+    pointer-events: none;
+}
+@keyframes lt-fadeup {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.login-toast--error   { background: rgba(180, 30, 50, 0.92); }
+.login-toast--success { background: rgba(0, 100, 60, 0.92); }
+.login-toast--warn    { background: rgba(180, 100, 0, 0.92); }
+
+/* ── Responsive ── */
 @media (max-width: 420px) {
     .login-card {
         width: 88%;
-        padding: 50px 24px 26px;
+        padding: 50px 20px 24px;
     }
+    .login-toast { white-space: normal; max-width: 85vw; text-align: center; }
 }

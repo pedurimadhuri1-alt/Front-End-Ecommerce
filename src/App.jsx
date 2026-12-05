@@ -1,5 +1,6 @@
 // ── imports MUST come first in ES modules ──────────────────────────────────
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import AdminRoute from "./components/AdminRoute";
@@ -46,10 +47,19 @@ try {
 export default function App() {
     return (
         <BrowserRouter>
+            <Toaster
+                position="top-right"
+                toastOptions={{
+                    duration: 2400,
+                    style: { background: "#294A32", color: "#fff" },
+                    success: { iconTheme: { primary: "#A8C98D", secondary: "#294A32" } },
+                }}
+            />
             <Navbar />
             <Routes>
                 {/* ── User routes ── */}
                 <Route path="/"               element={<Home />} />
+                <Route path="/products"       element={<Home catalogOnly />} />
                 <Route path="/search"         element={<Search />} />
                 <Route path="/login"          element={<Login />} />
                 <Route path="/register"       element={<Register />} />

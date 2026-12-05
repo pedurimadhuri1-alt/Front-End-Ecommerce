@@ -1,15 +1,20 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { getCart } from "../api/cartApi";
-import { getWishlist } from "../api/wishlistApi";
 import { useCompare } from "../context/CompareContext";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
 import "./Navbar.css";
 
 const CATEGORIES = [
     "All Departments","Mobiles","Laptops","Electronics",
-    "Fashion","Home & Kitchen","Books","Sports","Beauty","Toys",
+    "Fashion","Home & Kitchen","Home Appliances","Groceries",
+    "Shoes","Books","Sports","Beauty","Toys",
 ];
+
+const departmentPath = (category) => category === "All Departments"
+    ? "/products"
+    : `/products?category=${encodeURIComponent(category)}`;
 
 export default function Navbar() {
     const navigate  = useNavigate();
@@ -17,41 +22,25 @@ export default function Navbar() {
 
     const [keyword,    setKeyword]    = useState("");
     const [category,   setCategory]   = useState("All Departments");
-    const [cartCount,  setCartCount]  = useState(0);
-    const [wishCount,  setWishCount]  = useState(0);
-    const [drawerOpen, setDrawerOpen] = useState(false);
+    const [drawer, setDrawer] = useState({ open: false, path: location.pathname });
+    const drawerOpen = drawer.open && drawer.path === location.pathname;
+    const setDrawerOpen = (open) => setDrawer({ open, path: location.pathname });
 
     const { compareProducts } = useCompare();
+    const { items: cartItems } = useCart();
+    const { products: wishlistProducts } = useWishlist();
     // ✅ Read from AuthContext — reactively updates on login/logout
     const { user, logout } = useAuth();
     const isAdmin  = user?.role === "admin";
     const cmpCount = (compareProducts || []).length;
-
-    // close drawer on route change
-    useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
+    const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+    const wishCount = wishlistProducts.length;
 
     // lock body scroll when drawer is open
     useEffect(() => {
         document.body.style.overflow = drawerOpen ? "hidden" : "";
         return () => { document.body.style.overflow = ""; };
     }, [drawerOpen]);
-
-    // badge counts
-    useEffect(() => {
-        if (!user) { setCartCount(0); setWishCount(0); return; }
-        getCart()
-            .then((r) => {
-                const items = r.data?.cart?.items || r.data?.items || [];
-                setCartCount(items.reduce((s, i) => s + (i.quantity || 1), 0));
-            })
-            .catch(() => {});
-        getWishlist()
-            .then((r) => {
-                const items = r.data?.wishlist?.products || r.data?.products || [];
-                setWishCount(items.length);
-            })
-            .catch(() => {});
-    }, [user?._id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleSearch = (e) => {
         e?.preventDefault();
@@ -230,17 +219,19 @@ export default function Navbar() {
 
             {/* ══ BOTTOM NAV BAR (desktop) ══ */}
             <nav className="nb-bot" aria-label="Department navigation">
-                <Link to="/" className="nb-bot-item nb-bot-all">
+                <Link to="/products" className="nb-bot-item nb-bot-all">
                     <span className="nb-ham-icon">
                         <i/><i/><i/>
                     </span>
                     All
                 </Link>
-                <Link to="/"             className="nb-bot-item">Home</Link>
-                <Link to="/orders"       className="nb-bot-item">Today's Deals</Link>
-                <Link to="/wishlist"     className="nb-bot-item">Wish List</Link>
-                <Link to="/orders"       className="nb-bot-item">Orders</Link>
-                <Link to="/address"      className="nb-bot-item">Addresses</Link>
+                <Link to="/#daily-deals" className="nb-bot-item">Today’s Deals</Link>
+                {CATEGORIES.slice(1, 7).map((category) => (
+                    <Link key={category} to={departmentPath(category)} className="nb-bot-item">
+                        {category}
+                    </Link>
+                ))}
+                <Link to="/orders"       className="nb-bot-item nb-item--desktop">Orders</Link>
                 <Link to="/compare"      className="nb-bot-item">
                     Compare
                     {cmpCount > 0 && <span className="nb-bot-badge">{cmpCount}</span>}
@@ -309,7 +300,7 @@ export default function Navbar() {
                 {CATEGORIES.slice(1).map((cat) => (
                     <Link
                         key={cat}
-                        to={`/?category=${encodeURIComponent(cat)}`}
+                        to={`/products?category=${encodeURIComponent(cat)}`}
                         className="nb-drawer-link"
                         onClick={() => setDrawerOpen(false)}
                     >

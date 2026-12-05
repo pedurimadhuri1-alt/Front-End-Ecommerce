@@ -1,19 +1,22 @@
 import { useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import API from "../api/axios";
 import HeroSlider from "../components/HeroSlider";
 import Categories from "../components/Categories";
 import ProductCard from "../components/ProductCard";
+import MOCK_PRODUCTS, { filterMockProducts } from "../data/mockProducts";
 import "./Home.css";
 
 const SORT_OPTIONS = [
     { value: "",          label: "Featured" },
     { value: "priceLow",  label: "Price: Low to High" },
     { value: "priceHigh", label: "Price: High to Low" },
-    { value: "rating",    label: "Avg. Customer Review" },
+    { value: "rating",    label: "Popular" },
     { value: "newest",    label: "Newest Arrivals" },
 ];
 
-export default function Home() {
+export default function Home({ catalogOnly = false }) {
+    const [searchParams, setSearchParams] = useSearchParams();
     const [products, setProducts]           = useState([]);
     const [recentProducts, setRecentProducts] = useState([]);
     const [page, setPage]                   = useState(1);
@@ -22,12 +25,18 @@ export default function Home() {
     const [loading, setLoading]             = useState(true);
 
     // Filters
-    const [keyword,  setKeyword]  = useState("");
-    const [category, setCategory] = useState("");
+    const [keyword,  setKeyword]  = useState(() => searchParams.get("keyword") || "");
+    const [category, setCategory] = useState(() => searchParams.get("category") || "");
     const [brand,    setBrand]    = useState("");
     const [minPrice, setMinPrice] = useState("");
     const [maxPrice, setMaxPrice] = useState("");
-    const [sort,     setSort]     = useState("");
+    const [sort,     setSort]     = useState(() => searchParams.get("sort") || "");
+
+    useEffect(() => {
+        setKeyword(searchParams.get("keyword") || "");
+        setCategory(searchParams.get("category") || "");
+        setSort(searchParams.get("sort") || "");
+    }, [searchParams]);
 
     const fetchProducts = useCallback(async () => {
         try {
@@ -47,7 +56,13 @@ export default function Home() {
             setTotalProducts(res.data.total || res.data.products?.length || 0);
         } catch (err) {
             console.error("Failed to fetch products:", err);
-            setProducts([]);
+            setProducts(filterMockProducts(MOCK_PRODUCTS, {
+                keyword, category, brand, minPrice, maxPrice, sort,
+            }));
+            setTotalPages(1);
+            setTotalProducts(filterMockProducts(MOCK_PRODUCTS, {
+                keyword, category, brand, minPrice, maxPrice, sort,
+            }).length);
         } finally {
             setLoading(false);
         }
@@ -84,20 +99,84 @@ export default function Home() {
         return range;
     };
 
+    const hasFilters = Boolean(keyword || category || brand || minPrice || maxPrice);
+    const showcaseProducts = products.length ? products : MOCK_PRODUCTS;
+    const clearFilters = () => {
+        setKeyword("");
+        setCategory("");
+        setBrand("");
+        setMinPrice("");
+        setMaxPrice("");
+        setSort("");
+        setSearchParams({}, { replace: true });
+    };
+
     return (
         <div className="home-page">
 
             {/* ── Hero Banner ── */}
-            <HeroSlider />
+            {!catalogOnly && <HeroSlider />}
 
             {/* ── Shop by Category ── */}
-            <Categories />
+            {!catalogOnly && <Categories />}
 
             {/* ── Main content ── */}
             <div className="home-inner">
+                {!catalogOnly && !hasFilters && (
+                    <div className="home-showcase">
+                        <section className="home-shelf" id="daily-deals">
+                            <div className="home-shelf-heading">
+                                <div>
+                                    <span className="home-eyebrow">Limited-time offers</span>
+                                    <h2>Today’s deals</h2>
+                                </div>
+                                <span className="home-shelf-note">Top picks at prices worth a second look</span>
+                            </div>
+                            <div className="home-shelf-grid">
+                                {showcaseProducts.slice(0, 4).map((product) => (
+                                    <ProductCard key={`deal-${product._id}`} product={product} />
+                                ))}
+                            </div>
+                        </section>
+
+                        <section className="home-shelf">
+                            <div className="home-shelf-heading">
+                                <div>
+                                    <span className="home-eyebrow">Popular right now</span>
+                                    <h2>Trending in India</h2>
+                                </div>
+                                <span className="home-shelf-note">Customer favourites, all in one place</span>
+                            </div>
+                            <div className="home-shelf-grid">
+                                {showcaseProducts.slice(2, 6).map((product) => (
+                                    <ProductCard key={`trend-${product._id}`} product={product} />
+                                ))}
+                            </div>
+                        </section>
+
+                        <section className="home-shelf">
+                            <div className="home-shelf-heading">
+                                <div>
+                                    <span className="home-eyebrow">Loved by shoppers</span>
+                                    <h2>Best sellers</h2>
+                                </div>
+                                <span className="home-shelf-note">Highly rated essentials for every day</span>
+                            </div>
+                            <div className="home-shelf-grid">
+                                {showcaseProducts.slice(4, 8).map((product) => (
+                                    <ProductCard key={`seller-${product._id}`} product={product} />
+                                ))}
+                            </div>
+                        </section>
+                    </div>
+                )}
 
                 {/* ── Filter Bar ── */}
                 <div className="home-filter-bar">
+                    <div className="home-filter-intro">
+                        <span className="home-eyebrow">Find your next favourite</span>
+                        <h2>{catalogOnly ? "Browse all products" : "Shop all products"}</h2>
+                    </div>
                     <div className="home-filter-group">
                         <label className="home-filter-label">Keyword</label>
                         <input
@@ -175,12 +254,17 @@ export default function Home() {
                             ))}
                         </select>
                     </div>
+                    {hasFilters && (
+                        <button className="home-clear-filters" type="button" onClick={clearFilters}>
+                            Clear filters
+                        </button>
+                    )}
                 </div>
 
                 {/* ── Section header ── */}
-                <div className="home-section-header">
+                <div className="home-section-header" id="products">
                     <h1 className="home-section-title">
-                        {keyword || category || brand || minPrice || maxPrice
+                        {hasFilters
                             ? "Results"
                             : "All Products"}
                     </h1>

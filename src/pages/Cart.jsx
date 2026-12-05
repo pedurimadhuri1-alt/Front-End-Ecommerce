@@ -1,280 +1,146 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-
+import { useCart } from "../context/CartContext";
 import {
-    getCart,
     increaseQuantity,
     decreaseQuantity,
-    removeCartItem
+    removeCartItem,
 } from "../api/cartApi";
+import "./Cart.css";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "https://back-end-ecommerce-1.onrender.com";
+const formatPrice = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
+
+function getImageUrl(image) {
+    if (!image?.url) return "/product-images/product-placeholder.svg";
+    if (image.url.startsWith("/product-images/")) return image.url;
+    return image.url.startsWith("http") ? image.url : `${API_BASE}${image.url}`;
+}
 
 export default function Cart() {
+    const { items, updateQuantity, removeItem } = useCart();
 
-    const [cart, setCart] = useState(null);
-
-    useEffect(() => {
-
-        loadCart();
-
-    }, []);
-
-    const loadCart = async () => {
-
-        try {
-
-            const res = await getCart();
-
-            setCart(res.data.cart);
-
-        } catch (err) {
-
-            console.log(err);
-
+    const updateItem = (action, productId, nextQuantity) => {
+        if (nextQuantity) updateQuantity(productId, nextQuantity);
+        else removeItem(productId);
+        if (localStorage.getItem("token")) {
+            action(productId).catch((err) => {
+                console.error("Could not sync cart update with the account:", err);
+            });
         }
-
     };
 
-    const increase = async (productId) => {
+    const total = items.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0);
+    const hasOutOfStock = items.some(({ product, quantity }) => (
+        !product || product.stock === 0 || quantity > product.stock
+    ));
 
-        try {
-
-            await increaseQuantity(productId);
-
-            loadCart();
-
-        } catch (err) {
-
-            console.log(err);
-
-        }
-
-    };
-
-    const decrease = async (productId) => {
-
-        try {
-
-            await decreaseQuantity(productId);
-
-            loadCart();
-
-        } catch (err) {
-
-            console.log(err);
-
-        }
-
-    };
-
-    const removeItem = async (productId) => {
-
-        try {
-
-            await removeCartItem(productId);
-
-            loadCart();
-
-        } catch (err) {
-
-            console.log(err);
-
-        }
-
-    };
-
-    if (!cart || cart.items.length === 0) {
-
+    if (items.length === 0) {
         return (
-
-            <div className="text-center mt-20">
-
-                <h1 className="text-3xl font-bold">
-
-                    Your Cart is Empty
-
-                </h1>
-
-            </div>
-
+            <main className="cart-page">
+                <section className="cart-empty">
+                    <div className="cart-empty-icon" aria-hidden="true">🛍</div>
+                    <span className="cart-eyebrow">Your next great find is waiting</span>
+                    <h1>Your shopping cart is empty</h1>
+                    <p>Browse the store and add something you love.</p>
+                    <Link to="/" className="cart-primary-link">Start shopping</Link>
+                    <Link to="/" className="cart-secondary-link">Explore today’s deals</Link>
+                </section>
+            </main>
         );
-
     }
 
-    const total = cart.items.reduce(
-
-        (sum, item) =>
-
-            sum + item.product.price * item.quantity,
-
-        0
-
-    );
-    const hasOutOfStock = cart.items.some(
-    item =>
-        item.product.stock === 0 ||
-        item.quantity > item.product.stock
-);
-
     return (
-
-        <div className="max-w-7xl mx-auto p-8">
-
-            <h1 className="text-3xl font-bold mb-8">
-
-                Shopping Cart
-
-            </h1>
-
-            <div className="grid lg:grid-cols-3 gap-8">
-
-                <div className="lg:col-span-2">
-
-                    {
-
-                        cart.items.map(item => (
-
-                            <div
-
-                                key={item.product._id}
-
-                                className="flex items-center justify-between border-b py-6"
-
-                            >
-
-                                <div className="flex gap-5">
-
-                                    <img
-
-                                        src={item.product.image?.url}
-
-                                        alt={item.product.title}
-
-                                        className="w-32 h-32 object-contain"
-
-                                    />
-
-                                    <div>
-
-                                        <h2 className="font-bold text-xl">
-
-                                            {item.product.title}
-
-                                        </h2>
-
-                                        <p className="text-red-600 font-bold mt-2">
-
-                                            ₹ {item.product.price}
-
-                                        </p>
-
-                                        <button
-
-                                            onClick={() => removeItem(item.product._id)}
-
-                                            className="text-red-500 mt-3"
-
-                                        >
-
-                                            Remove
-
-                                        </button>
-
-                                    </div>
-
-                                </div>
-                                <div className="flex flex-col items-center gap-2">
-
-    <div className="flex items-center gap-4">
-
-        <button
-            onClick={() => decrease(item.product._id)}
-            className="bg-gray-300 px-3 py-1 rounded"
-        >
-            -
-        </button>
-
-        <span>{item.quantity}</span>
-
-        <button
-            onClick={() => increase(item.product._id)}
-            disabled={item.quantity >= item.product.stock}
-            className={`px-3 py-1 rounded ${
-                item.quantity >= item.product.stock
-                    ? "bg-gray-400 cursor-not-allowed"
-                    : "bg-gray-300"
-            }`}
-        >
-            +
-        </button>
-
-    </div>
-
-    {item.product.stock === 0 ? (
-        <p className="text-red-600 font-semibold">
-            Out of Stock
-        </p>
-    ) : item.quantity > item.product.stock ? (
-        <p className="text-red-600 font-semibold">
-            Only {item.product.stock} left
-        </p>
-    ) : null}
-
-</div>
-
-                            </div>
-
-                        ))
-
-                    }
-
+        <main className="cart-page">
+            <div className="cart-page-heading">
+                <div>
+                    <span className="cart-eyebrow">A little something for you</span>
+                    <h1>Shopping Cart</h1>
                 </div>
-
-                <div className="border rounded-lg p-6 h-fit shadow">
-
-                    <h2 className="text-2xl font-bold">
-
-                        Order Summary
-
-                    </h2>
-
-                    <div className="flex justify-between mt-6">
-
-                        <span>
-
-                            Total
-
-                        </span>
-
-                        <span className="font-bold">
-
-                            ₹ {total}
-
-                        </span>
-
-                    </div>
-
-                   {hasOutOfStock ? (
-          <button
-                disabled
-              className="w-full bg-gray-400 cursor-not-allowed py-3 rounded font-bold mt-8"
-                    >
-                         Fix Cart Before Checkout
-             </button>
-                   ) : (
-             <Link
-                      to="/checkout"
-                          className="block text-center bg-yellow-400 hover:bg-yellow-500 py-3 rounded font-bold mt-8"
-                         >
-                        Proceed To Checkout
-                            </Link>
-                            )}
-
-                </div>
-
+                <Link to="/" className="cart-continue">Continue shopping</Link>
             </div>
+            <div className="cart-layout">
+                <section className="cart-items-panel" aria-label="Items in your shopping cart">
+                    <div className="cart-items-heading">
+                        <span>Product</span>
+                        <span>Quantity</span>
+                        <span>Subtotal</span>
+                    </div>
+                    {items.map(({ product, quantity }) => product && (
+                        <article className="cart-item" key={product._id}>
+                            <Link to={`/product/${product._id}`} className="cart-item-image">
+                                <img
+                                    src={getImageUrl(product.image)}
+                                    alt={product.title}
+                                    onError={(event) => {
+                                        event.currentTarget.src = "/product-images/product-placeholder.svg";
+                                    }}
+                                />
+                            </Link>
+                            <div className="cart-item-info">
+                                <Link to={`/product/${product._id}`} className="cart-item-title">{product.title}</Link>
+                                <p className="cart-item-stock">
+                                    {product.stock > 0 ? "In stock" : "Currently unavailable"}
+                                </p>
+                                <p className="cart-item-delivery">FREE delivery on eligible orders</p>
+                                <div className="cart-item-actions">
+                                    <div className="cart-quantity" aria-label={`Quantity: ${quantity}`}>
+                                        <button
+                                            type="button"
+                                            onClick={() => updateItem(decreaseQuantity, product._id, quantity - 1)}
+                                            disabled={quantity <= 1}
+                                            aria-label={`Decrease quantity of ${product.title}`}
+                                        >−</button>
+                                        <span>{quantity}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => updateItem(increaseQuantity, product._id, quantity + 1)}
+                                            disabled={quantity >= product.stock}
+                                            aria-label={`Increase quantity of ${product.title}`}
+                                        >+</button>
+                                    </div>
+                                    <span className="cart-action-separator" />
+                                    <button
+                                        type="button"
+                                        className="cart-remove"
+                                        onClick={() => updateItem(removeCartItem, product._id)}
+                                    >Delete</button>
+                                </div>
+                                {product.stock === 0 || quantity > product.stock ? (
+                                    <p className="cart-stock-warning">
+                                        {product.stock === 0 ? "This item is out of stock." : `Only ${product.stock} left in stock.`}
+                                    </p>
+                                ) : null}
+                            </div>
+                            <strong className="cart-item-price">{formatPrice(product.price * quantity)}</strong>
+                        </article>
+                    ))}
+                </section>
 
-        </div>
-
+                <aside className="cart-summary">
+                    <span className="cart-summary-label">Order summary</span>
+                    <h2>Subtotal ({items.reduce((count, item) => count + item.quantity, 0)} items)</h2>
+                    <div className="cart-summary-line">
+                        <span>Items total</span>
+                        <strong>{formatPrice(total)}</strong>
+                    </div>
+                    <div className="cart-summary-line cart-summary-delivery">
+                        <span>Delivery</span>
+                        <strong>FREE</strong>
+                    </div>
+                    <div className="cart-summary-total">
+                        <span>Order total</span>
+                        <strong>{formatPrice(total)}</strong>
+                    </div>
+                    {hasOutOfStock ? (
+                        <button className="cart-checkout cart-checkout--disabled" disabled>
+                            Fix unavailable items to continue
+                        </button>
+                    ) : (
+                        <Link to="/checkout" className="cart-checkout">Proceed to checkout</Link>
+                    )}
+                    <p className="cart-secure-note">🔒 Secure checkout · Taxes calculated at checkout</p>
+                </aside>
+            </div>
+        </main>
     );
-
 }

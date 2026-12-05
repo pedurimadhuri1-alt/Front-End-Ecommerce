@@ -49,6 +49,7 @@
     );
     display: flex;
     align-items: center;
+    pointer-events: none;
 }
 
 /* ---- Text block ---- */
@@ -83,6 +84,10 @@
     border-radius: 3px;
     border: 1px solid #a88734;
     transition: background 0.15s ease, box-shadow 0.15s ease;
+    pointer-events: auto;
+    position: relative;
+    z-index: 11;
+    text-decoration: none;
 }
 
 .hero-cta:hover {

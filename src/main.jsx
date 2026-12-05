@@ -4,8 +4,11 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 
 import App from "./App";
 import "./index.css";
+import "./theme.css";
 import { CompareProvider } from "./context/CompareContext";
 import { AuthProvider }    from "./context/AuthContext";
+import { CartProvider } from "./context/CartContext";
+import { WishlistProvider } from "./context/WishlistContext";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
@@ -14,7 +17,11 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
             <AuthProvider>
                 <CompareProvider>
-                    <App />
+                    <CartProvider>
+                        <WishlistProvider>
+                            <App />
+                        </WishlistProvider>
+                    </CartProvider>
                 </CompareProvider>
             </AuthProvider>
         </GoogleOAuthProvider>

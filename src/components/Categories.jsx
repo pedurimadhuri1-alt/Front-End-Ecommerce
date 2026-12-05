@@ -2,21 +2,24 @@ import { useNavigate } from "react-router-dom";
 import "./Categories.css";
 
 const CATEGORIES = [
-    { title: "Mobiles",     image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=300&q=80",  query: "Mobiles"     },
-    { title: "Laptops",     image: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=300&q=80",  query: "Laptops"     },
-    { title: "Fashion",     image: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?w=300&q=80",  query: "Fashion"     },
-    { title: "Electronics", image: "https://images.unsplash.com/photo-1550009158-9ebf69173e03?w=300&q=80",     query: "Electronics" },
-    { title: "Books",       image: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=300&q=80",  query: "Books"       },
-    { title: "Home & Kitchen", image: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=300&q=80", query: "Home"        },
-    { title: "Sports",      image: "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=300&q=80",  query: "Sports"      },
-    { title: "Beauty",      image: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=300&q=80",  query: "Beauty"      },
+    { title: "Mobiles", image: "/product-images/mobile.jpg", query: "Mobiles" },
+    { title: "Laptops", image: "/product-images/laptop.jpg", query: "Laptops" },
+    { title: "Fashion", image: "/product-images/shirt.jpg", query: "Fashion" },
+    { title: "Electronics", image: "/product-images/headphones.jpg", query: "Electronics" },
+    { title: "Books", image: "/product-images/book.jpg", query: "Books" },
+    { title: "Home & Kitchen", image: "/product-images/coffee.jpg", query: "Home & Kitchen" },
+    { title: "Sports", image: "/product-images/sports.jpg", query: "Sports" },
+    { title: "Beauty", image: "/product-images/beauty.jpg", query: "Beauty" },
+    { title: "Home Appliances", image: "/product-images/blender.jpg", query: "Home Appliances" },
+    { title: "Groceries", image: "/product-images/groceries.jpg", query: "Groceries" },
+    { title: "Shoes", image: "/product-images/shoes.jpg", query: "Shoes" },
 ];
 
 export default function Categories() {
     const navigate = useNavigate();
 
     const handleClick = (query) => {
-        navigate(`/?category=${encodeURIComponent(query)}`);
+        navigate(`/products?category=${encodeURIComponent(query)}`);
         window.scrollTo({ top: 0, behavior: "smooth" });
     };
 

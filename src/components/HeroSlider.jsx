@@ -1,5 +1,6 @@
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Pagination, Navigation } from "swiper/modules";
+import { Link } from "react-router-dom";
 import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
@@ -7,32 +8,32 @@ import "./HeroSlider.css";
 
 const BANNERS = [
     {
-        image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1600&q=85",
+        image: "/product-images/banner-watch.jpg",
         title: "Watches & Accessories",
         subtitle: "Up to 60% off on top brands",
         cta: "Shop Now",
-        link: "/?category=Accessories",
+        link: "/products",
     },
     {
-        image: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?w=1600&q=85",
+        image: "/product-images/banner-fashion.jpg",
         title: "Fashion Week Deals",
         subtitle: "New arrivals every day",
         cta: "Explore Fashion",
-        link: "/?category=Fashion",
+        link: "/products?category=Fashion",
     },
     {
-        image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=1600&q=85",
+        image: "/product-images/banner-tech.jpg",
         title: "Electronics & Gadgets",
         subtitle: "Best prices guaranteed",
         cta: "View Deals",
-        link: "/?category=Electronics",
+        link: "/products?category=Electronics",
     },
     {
-        image: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=1600&q=85",
+        image: "/product-images/banner-home.jpg",
         title: "Laptops & Computers",
         subtitle: "Power your productivity",
         cta: "Shop Laptops",
-        link: "/?category=Laptops",
+        link: "/products?category=Laptops",
     },
 ];
 
@@ -49,7 +50,7 @@ export default function HeroSlider() {
             >
                 {BANNERS.map((banner, i) => (
                     <SwiperSlide key={i}>
-                        <a href={banner.link} className="hero-slide">
+                        <div className="hero-slide">
                             <img
                                 src={banner.image}
                                 alt={banner.title}
@@ -61,10 +62,12 @@ export default function HeroSlider() {
                                 <div className="hero-text">
                                     <h2 className="hero-heading">{banner.title}</h2>
                                     <p className="hero-sub">{banner.subtitle}</p>
-                                    <span className="hero-cta">{banner.cta}</span>
+                                    <Link to={banner.link} className="hero-cta">
+                                        {banner.cta}
+                                    </Link>
                                 </div>
                             </div>
-                        </a>
+                        </div>
                     </SwiperSlide>
                 ))}
             </Swiper>

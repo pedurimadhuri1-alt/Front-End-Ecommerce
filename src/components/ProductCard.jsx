@@ -1,14 +1,19 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "react-hot-toast";
 import { useCompare } from "../context/CompareContext";
+import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
 import { addToCart } from "../api/cartApi";
+import { addToWishlist, removeWishlist } from "../api/wishlistApi";
 import "./ProductCard.css";
 
-const PLACEHOLDER = "https://via.placeholder.com/300x300?text=No+Image";
+const PLACEHOLDER = "/product-images/product-placeholder.svg";
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "https://back-end-ecommerce-1.onrender.com";
 
 function getImageUrl(image) {
     if (!image?.url) return PLACEHOLDER;
+    if (image.url.startsWith("/product-images/")) return image.url;
     return image.url.startsWith("http")
         ? image.url
         : `${API_BASE}${image.url}`;
@@ -37,18 +42,19 @@ function StarRating({ rating, reviewCount }) {
 
 // Cart button states
 const BTN_IDLE    = "idle";
-const BTN_LOADING = "loading";
 const BTN_ADDED   = "added";
-const BTN_ERROR   = "error";
 
 export default function ProductCard({ product }) {
     const { addToCompare } = useCompare();
+    const { addItem } = useCart();
+    const { toggleProduct, hasProduct } = useWishlist();
     const navigate = useNavigate();
 
     const [cartState, setCartState] = useState(BTN_IDLE);
 
     const imageUrl    = getImageUrl(product.image);
     const isOutOfStock = product.stock === 0;
+    const isWishlisted = hasProduct(product._id);
 
     const discountPct =
         product.originalPrice && product.originalPrice > product.price
@@ -60,34 +66,53 @@ export default function ProductCard({ product }) {
             : 0;
 
     // ── Add to Cart ────────────────────────────────────────────────────────
-    const handleAddToCart = async (e) => {
+    const handleAddToCart = (e) => {
         e.preventDefault(); // stop Link navigation
         e.stopPropagation();
 
         const token = localStorage.getItem("token");
-        if (!token) {
-            navigate("/login");
-            return;
+        addItem(product);
+        setCartState(BTN_ADDED);
+        toast.success("Added to your cart");
+        window.setTimeout(() => setCartState(BTN_IDLE), 2200);
+        if (token) {
+            addToCart(product._id).catch((error) => {
+                console.error("Could not sync cart addition with the account:", error);
+            });
         }
+    };
 
-        setCartState(BTN_LOADING);
-        try {
-            await addToCart(product._id);
-            setCartState(BTN_ADDED);
-            // reset after 2.5 s
-            setTimeout(() => setCartState(BTN_IDLE), 2500);
-        } catch {
-            setCartState(BTN_ERROR);
-            setTimeout(() => setCartState(BTN_IDLE), 2500);
+    const handleBuyNow = () => {
+        addItem(product);
+        const token = localStorage.getItem("token");
+        if (token) {
+            addToCart(product._id).catch((error) => {
+                console.error("Could not sync purchase with the account:", error);
+            });
         }
+        navigate("/checkout", { state: { buyNow: true, productId: product._id } });
+    };
+
+    const handleWishlist = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleProduct(product);
+        const token = localStorage.getItem("token");
+        if (token) {
+            const request = isWishlisted
+                ? removeWishlist(product._id)
+                : addToWishlist(product._id);
+            request.catch((error) => {
+                console.error("Could not sync wishlist update with the account:", error);
+            });
+        }
+        toast.success(isWishlisted ? "Removed from your wishlist" : "Saved to your wishlist");
     };
 
     // ── Button label / icon ────────────────────────────────────────────────
     const cartLabel = () => {
         if (isOutOfStock)       return "Out of Stock";
-        if (cartState === BTN_LOADING) return <><span className="pc-spinner" /> Adding…</>;
         if (cartState === BTN_ADDED)   return <><span className="pc-check">✓</span> Added to Cart</>;
-        if (cartState === BTN_ERROR)   return "Error – Retry";
         return <><span className="pc-cart-icon">🛒</span> Add to Cart</>;
     };
 
@@ -101,6 +126,15 @@ export default function ProductCard({ product }) {
             {isOutOfStock && (
                 <span className="pc-badge pc-badge--oos">Out of Stock</span>
             )}
+            <button
+                type="button"
+                className={`pc-wishlist-toggle ${isWishlisted ? "pc-wishlist-toggle--active" : ""}`}
+                onClick={handleWishlist}
+                aria-label={isWishlisted ? `Remove ${product.title} from wishlist` : `Add ${product.title} to wishlist`}
+                aria-pressed={isWishlisted}
+            >
+                {isWishlisted ? "♥" : "♡"}
+            </button>
 
             {/* ── Image ── */}
             <Link to={`/product/${product._id}`} className="pc-image-link" tabIndex={-1}>
@@ -162,11 +196,19 @@ export default function ProductCard({ product }) {
                 <button
                     onClick={handleAddToCart}
                     className={`pc-btn pc-btn--cart pc-btn--cart-${cartState}`}
-                    disabled={isOutOfStock || cartState === BTN_LOADING}
+                    disabled={isOutOfStock}
                     aria-label={isOutOfStock ? "Out of stock" : `Add ${product.title} to cart`}
                     aria-live="polite"
                 >
                     {cartLabel()}
+                </button>
+                <button
+                    type="button"
+                    onClick={handleBuyNow}
+                    className="pc-btn pc-btn--buy"
+                    disabled={isOutOfStock}
+                >
+                    Buy now
                 </button>
 
                 {/* ── Compare link ── */}

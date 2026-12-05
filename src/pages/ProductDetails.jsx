@@ -9,16 +9,21 @@ import { getQuestions } from "../api/questionApi";
 import ReviewForm from "../components/ReviewForm";
 import ProductCard from "../components/ProductCard";
 import QuestionForm from "../components/QuestionForm";
+import MOCK_PRODUCTS from "../data/mockProducts";
+import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
+import { removeWishlist } from "../api/wishlistApi";
 import "./ProductDetails.css";
 
 // MongoDB ObjectId is exactly 24 hex characters
 const isValidObjectId = (id) => /^[a-f\d]{24}$/i.test(id);
 
-const PLACEHOLDER = "https://via.placeholder.com/500x500?text=No+Image";
+const PLACEHOLDER = "/product-images/product-placeholder.svg";
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "https://back-end-ecommerce-1.onrender.com";
 
 function getImageUrl(image) {
     if (!image?.url) return PLACEHOLDER;
+    if (image.url.startsWith("/product-images/")) return image.url;
     return image.url.startsWith("http")
         ? image.url
         : `${API_BASE}${image.url}`;
@@ -62,6 +67,8 @@ export default function ProductDetails() {
     const { id } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const { addItem } = useCart();
+    const { toggleProduct, hasProduct } = useWishlist();
 
     // location.state is read but not used for driving UI – kept for
     // Checkout page to pick up buyNow flag when navigating from here
@@ -75,6 +82,7 @@ export default function ProductDetails() {
     const [questions, setQuestions] = useState([]);
     const [editingReview, setEditingReview] = useState(null);
     const [toastMsg, setToastMsg] = useState("");
+    const [quantity, setQuantity] = useState(1);
 
     const loggedUser = JSON.parse(localStorage.getItem("user"));
 
@@ -104,6 +112,8 @@ export default function ProductDetails() {
             localStorage.setItem("recentProducts", JSON.stringify(filtered.slice(0, 8)));
         } catch (err) {
             console.error("Failed to load product:", err);
+            const mockProduct = MOCK_PRODUCTS.find((item) => item._id === id);
+            if (mockProduct) setProduct(mockProduct);
         }
     }, [id]);
 
@@ -125,6 +135,9 @@ export default function ProductDetails() {
             setRelatedProducts(res.data);
         } catch (err) {
             console.error("Failed to load related products:", err);
+            setRelatedProducts(
+                MOCK_PRODUCTS.filter((item) => item._id !== id).slice(0, 4)
+            );
         }
     }, [id]);
 
@@ -167,29 +180,41 @@ export default function ProductDetails() {
 
     // ── Action handlers ────────────────────────────────────────────────────
     const handleAddToCart = async () => {
+        addItem(product, quantity);
+        showToast(`Added ${quantity} item${quantity > 1 ? "s" : ""} to Cart`);
         try {
-            await addToCart(product._id);
-            showToast("Added to Cart");
+            if (localStorage.getItem("token")) {
+                await Promise.all(
+                    Array.from({ length: quantity }, () => addToCart(product._id))
+                );
+            }
         } catch (err) {
-            console.error(err);
-            showToast(err.response?.data?.message || "Please log in first");
+            console.error("Could not sync cart addition with the account:", err);
         }
     };
 
     const handleWishlist = async () => {
-        try {
-            await addToWishlist(product._id);
-            showToast("Added to Wishlist ❤️");
-        } catch (err) {
-            console.error(err);
-            showToast(err.response?.data?.message || "Please log in first");
+        const alreadySaved = hasProduct(product._id);
+        toggleProduct(product);
+        showToast(alreadySaved ? "Removed from Wishlist" : "Added to Wishlist");
+        if (localStorage.getItem("token")) {
+            try {
+                if (alreadySaved) await removeWishlist(product._id);
+                else await addToWishlist(product._id);
+            } catch (err) {
+                console.error("Could not sync wishlist update with the account:", err);
+            }
         }
     };
 
     const handleBuyNow = () => {
-        navigate("/checkout", {
-            state: { buyNow: true, productId: product._id },
-        });
+        addItem(product, quantity);
+        const token = localStorage.getItem("token");
+        if (token) {
+            Promise.all(Array.from({ length: quantity }, () => addToCart(product._id)))
+                .catch((err) => console.error("Could not sync purchase with the account:", err));
+        }
+        navigate("/checkout", { state: { buyNow: true, productId: product._id } });
     };
 
     const handleDeleteReview = async (reviewId) => {
@@ -208,6 +233,8 @@ export default function ProductDetails() {
 
     // ── Derived values ─────────────────────────────────────────────────────
     const totalReviews = Object.values(ratingStats).reduce((a, b) => a + b, 0);
+    const isWishlistSaved = product ? hasProduct(product._id) : false;
+    const isMockProduct = MOCK_PRODUCTS.some((item) => item._id === product?._id);
 
     // ── Loading guard ──────────────────────────────────────────────────────
     if (!isValidObjectId(id)) {
@@ -309,6 +336,19 @@ export default function ProductDetails() {
                     {/* Stock status */}
                     <StockStatus stock={product.stock} />
 
+                    <div className="pd-quantity-row">
+                        <label htmlFor="pd-quantity">Quantity</label>
+                        <select
+                            id="pd-quantity"
+                            value={quantity}
+                            onChange={(event) => setQuantity(Number(event.target.value))}
+                            disabled={isOutOfStock}
+                        >
+                            {Array.from({ length: Math.min(product.stock || 1, 10) }, (_, index) => index + 1)
+                                .map((count) => <option key={count} value={count}>{count}</option>)}
+                        </select>
+                    </div>
+
                     {/* Action buttons */}
                     <div className="pd-actions">
                         <button
@@ -330,9 +370,9 @@ export default function ProductDetails() {
                         <button
                             onClick={handleWishlist}
                             className="pd-btn pd-btn--wish"
-                            aria-label="Add to Wishlist"
+                            aria-label={isWishlistSaved ? "Remove from Wishlist" : "Add to Wishlist"}
                         >
-                            ❤️ Add to Wishlist
+                            {isWishlistSaved ? "♥ Saved to Wishlist" : "♡ Add to Wishlist"}
                         </button>
                     </div>
 
@@ -360,21 +400,25 @@ export default function ProductDetails() {
             </div>
 
             {/* ══════════════ FORMS ══════════════ */}
-            <div className="pd-section">
-                <ReviewForm
-                    productId={id}
-                    editingReview={editingReview}
-                    clearEditing={() => setEditingReview(null)}
-                    refresh={() => {
-                        loadReviews();
-                        loadProduct();
-                    }}
-                />
-            </div>
+            {!isMockProduct && (
+                <>
+                    <div className="pd-section">
+                        <ReviewForm
+                            productId={id}
+                            editingReview={editingReview}
+                            clearEditing={() => setEditingReview(null)}
+                            refresh={() => {
+                                loadReviews();
+                                loadProduct();
+                            }}
+                        />
+                    </div>
 
-            <div className="pd-section">
-                <QuestionForm productId={id} refresh={loadQuestions} />
-            </div>
+                    <div className="pd-section">
+                        <QuestionForm productId={id} refresh={loadQuestions} />
+                    </div>
+                </>
+            )}
 
             {/* ══════════════ CUSTOMER REVIEWS ══════════════ */}
             <div className="pd-section" id="reviews">

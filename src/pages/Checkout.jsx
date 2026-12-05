@@ -1,15 +1,141 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getCart } from "../api/cartApi";
 import { getAddresses } from "../api/addressApi";
 import { placeCodOrder } from "../api/orderApi";
 import { checkout, verifyPayment } from "../api/paymentApi";
 import API from "../api/axios";
+import { useCart } from "../context/CartContext";
 import "./Checkout.css";
+
+function LocalCheckout({ items, buyNowProductId, removeItem }) {
+    const [shipping, setShipping] = useState({
+        name: "",
+        phone: "",
+        address: "",
+        city: "",
+        pincode: "",
+    });
+    const [error, setError] = useState("");
+    const [placedOrder, setPlacedOrder] = useState(null);
+    const checkoutItems = buyNowProductId
+        ? items.filter((item) => item.product?._id === buyNowProductId)
+        : items;
+    const subtotal = checkoutItems.reduce(
+        (sum, item) => sum + Number(item.product?.price || 0) * item.quantity,
+        0
+    );
+
+    const updateShipping = (event) => {
+        const { name, value } = event.target;
+        setShipping((current) => ({ ...current, [name]: value }));
+    };
+
+    const placeOrder = (event) => {
+        event.preventDefault();
+        const order = {
+            id: `HS-${Date.now()}`,
+            items: checkoutItems,
+            shipping,
+            total: subtotal,
+            placedAt: new Date().toISOString(),
+        };
+        try {
+            const existing = JSON.parse(localStorage.getItem("homestore-orders") || "[]");
+            localStorage.setItem(
+                "homestore-orders",
+                JSON.stringify([order, ...(Array.isArray(existing) ? existing : [])])
+            );
+            checkoutItems.forEach((item) => removeItem(item.product._id));
+            setPlacedOrder(order);
+            setError("");
+        } catch (storageError) {
+            console.error("Could not save the demo order:", storageError);
+            setError("We couldn't save your order on this device. Please check your browser storage and try again.");
+        }
+    };
+
+    if (placedOrder) {
+        return (
+            <main className="co-page">
+                <section className="co-local-success">
+                    <span className="co-local-success-icon" aria-hidden="true">✓</span>
+                    <span className="co-local-eyebrow">Order confirmed</span>
+                    <h1>Thank you, {placedOrder.shipping.name}!</h1>
+                    <p>Your demo order <strong>{placedOrder.id}</strong> has been saved on this device.</p>
+                    <p className="co-local-success-total">Order total: ₹{placedOrder.total.toLocaleString("en-IN")}</p>
+                    <Link to="/" className="co-place-btn">Continue shopping</Link>
+                </section>
+            </main>
+        );
+    }
+
+    if (!checkoutItems.length) {
+        return (
+            <main className="co-page">
+                <section className="co-local-success">
+                    <span className="co-local-eyebrow">Ready when you are</span>
+                    <h1>Your checkout is waiting</h1>
+                    <p>Add a product to your cart before placing an order.</p>
+                    <Link to="/" className="co-place-btn">Browse products</Link>
+                </section>
+            </main>
+        );
+    }
+
+    return (
+        <main className="co-page">
+            <div className="co-inner">
+                <h1 className="co-heading">Secure checkout</h1>
+                <p className="co-local-note">Frontend demo checkout · no payment will be collected</p>
+                {error && <p className="co-local-error" role="alert">{error}</p>}
+                <form className="co-grid" onSubmit={placeOrder}>
+                    <div className="co-left">
+                        <section className="co-card">
+                            <div className="co-step-label"><span className="co-step-num">1</span>Delivery details</div>
+                            <div className="co-local-fields">
+                                <label>Full name<input name="name" autoComplete="name" value={shipping.name} onChange={updateShipping} required /></label>
+                                <label>Phone number<input name="phone" type="tel" autoComplete="tel" value={shipping.phone} onChange={updateShipping} required /></label>
+                                <label className="co-local-field-wide">Address<input name="address" autoComplete="street-address" value={shipping.address} onChange={updateShipping} required /></label>
+                                <label>City<input name="city" autoComplete="address-level2" value={shipping.city} onChange={updateShipping} required /></label>
+                                <label>PIN code<input name="pincode" inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" value={shipping.pincode} onChange={updateShipping} required /></label>
+                            </div>
+                        </section>
+                        <section className="co-card">
+                            <div className="co-step-label"><span className="co-step-num">2</span>Payment</div>
+                            <div className="co-local-payment">
+                                <span aria-hidden="true">🌿</span>
+                                <div><strong>Pay on delivery</strong><p>This demo checkout does not process payments.</p></div>
+                            </div>
+                        </section>
+                    </div>
+                    <aside className="co-card co-summary">
+                        <div className="co-step-label"><span className="co-step-num">3</span>Order summary</div>
+                        <div className="co-items">
+                            {checkoutItems.map(({ product, quantity }) => (
+                                <div className="co-item-row" key={product._id}>
+                                    <div><p className="co-item-title">{product.title}</p><p className="co-item-qty">Qty: {quantity}</p></div>
+                                    <p className="co-item-price">₹{(product.price * quantity).toLocaleString("en-IN")}</p>
+                                </div>
+                            ))}
+                        </div>
+                        <hr className="co-divider" />
+                        <div className="co-local-total"><span>Subtotal</span><strong>₹{subtotal.toLocaleString("en-IN")}</strong></div>
+                        <div className="co-local-total"><span>Delivery</span><strong>FREE</strong></div>
+                        <div className="co-total-row co-total-row--final"><span>Order total</span><span>₹{subtotal.toLocaleString("en-IN")}</span></div>
+                        <button type="submit" className="co-place-btn">Place demo order</button>
+                        <p className="co-secure">🔒 Your order details stay in this browser.</p>
+                    </aside>
+                </form>
+            </div>
+        </main>
+    );
+}
 
 export default function Checkout() {
     const location  = useLocation();
     const navigate  = useNavigate();
+    const { items: localItems, removeItem } = useCart();
 
     // Buy Now state comes via navigate("/checkout", { state: { buyNow:true, productId:"..." } })
     const isBuyNow       = location.state?.buyNow || false;
@@ -25,6 +151,9 @@ export default function Checkout() {
     const [paymentMethod,   setPaymentMethod]   = useState("ONLINE");
     const [placing,         setPlacing]         = useState(false);
     const [toast,           setToast]           = useState({ msg: "", type: "" });
+    const isLocalMode = localItems.length > 0
+        || !localStorage.getItem("token")
+        || isBuyNow;
 
     /* ── toast helper ── */
     const showToast = (msg, type = "info") => {
@@ -34,6 +163,7 @@ export default function Checkout() {
 
     /* ── load data ── */
     useEffect(() => {
+        if (isLocalMode) return undefined;
         const load = async () => {
             try {
                 const addrRes = await getAddresses();
@@ -54,7 +184,8 @@ export default function Checkout() {
             }
         };
         load();
-    }, [isBuyNow, buyNowProductId]);
+        return undefined;
+    }, [isBuyNow, buyNowProductId, isLocalMode]);
 
     /* ── totals ── */
     const subtotal = isBuyNow
@@ -174,6 +305,16 @@ export default function Checkout() {
         : (cart?.items || []);
 
     const isLoading = isBuyNow ? !buyNowProduct : !cart;
+
+    if (isLocalMode) {
+        return (
+            <LocalCheckout
+                items={localItems}
+                buyNowProductId={isBuyNow ? buyNowProductId : null}
+                removeItem={removeItem}
+            />
+        );
+    }
 
     return (
         <div className="co-page">

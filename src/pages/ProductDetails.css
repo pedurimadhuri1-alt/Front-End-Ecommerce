@@ -195,6 +195,25 @@
 .pd-stock--low { color: #cc0c39; }
 .pd-stock--out { color: #cc0c39; }
 
+/* Quantity selection */
+.pd-quantity-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+    color: #565959;
+    font-size: 0.86rem;
+}
+
+.pd-quantity-row select {
+    min-width: 76px;
+    padding: 7px 10px;
+    border: 1px solid #d6e5d7;
+    border-radius: 6px;
+    background: #fff;
+    color: #244b35;
+}
+
 /* ---------- Action Buttons ---------- */
 .pd-actions {
     display: flex;
